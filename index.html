@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Log Management System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        pre {
+            background: #f4f4f4;
+            padding: 10px;
+            max-width: 600px;
+            overflow-x: auto;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="section">
+    <h2>Log Input</h2>
+
+    <textarea id="logInput" rows="4" placeholder="Enter your log here..."></textarea><br>
+
+    <button onclick="sendLog()">Send Log</button>
+
+    <p id="response"></p>
+</div>
+
+<hr>
+
+<div class="section">
+    <h2>Stored Logs</h2>
+
+    <button onclick="loadLogs()">Load Logs</button>
+
+    <pre id="logOutput">No logs loaded yet...</pre>
+</div>
+
+<script>
+async function sendLog() {
+    const log = document.getElementById("logInput").value.trim();
+
+    if (!log) {
+        alert("Please enter a log");
+        return;
+    }
+
+    try {
+        const response = await fetch("/log", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ log: log })
+        });
+
+        const data = await response.json();
+
+        document.getElementById("response").innerText = data.message;
+
+        loadLogs();
+    } catch (err) {
+        console.error("Error:", err);
+    }
+}
+
+async function loadLogs() {
+    try {
+        const res = await fetch("/get-logs");
+        const data = await res.json();
+        console.log("Fetched logs:",data);
+
+        let output = "";
+
+        data.forEach(log => {
+            output += `ID: ${log.id}\n`;
+            output += `Hash: ${log.logHash}\n`;
+            output += `Time: ${new Date(Number(log.timestamp) * 1000).toLocaleString()}\n`;
+            output += `Sender: ${log.sender}\n`;
+            output += "----------------------\n";
+        });
+
+        document.getElementById("logOutput").innerText = output || "No logs found";
+    } catch (err) {
+        console.error("Error loading logs:", err);
+    }
+}
+</script>
+
+</body>
+</html>
